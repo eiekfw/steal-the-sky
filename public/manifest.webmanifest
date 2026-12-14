@@ -1,0 +1,10 @@
+{
+  "name": "STEAL THE SKY",
+  "short_name": "Steal The Sky",
+  "description": "Two-player psychological harpoon mindgame in Sky Ukiyo-e style — Cloud9 x JetBrains Sky's The Limit Hackathon 2026",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#14213D",
+  "theme_color": "#1B6FA8"
+}

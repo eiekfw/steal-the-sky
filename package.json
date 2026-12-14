@@ -1,0 +1,27 @@
+{
+  "name": "steal-the-sky",
+  "private": true,
+  "version": "0.1.0",
+  "description": "STEAL THE SKY — Two-player psychological harpoon mindgame for Cloud9 x JetBrains Sky's The Limit Hackathon 2026 (Category 3: Event Mini Game)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "sim:balance": "node -e \"import('esbuild').then(async es => { const out = await es.build({ entryPoints: ['scripts/simulateBalance.ts'], bundle: true, platform: 'node', format: 'esm', write: false }); const mod = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64')); mod.runAndPrintBalanceReport(10000); })\""
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "typescript": "~5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
+  }
+}

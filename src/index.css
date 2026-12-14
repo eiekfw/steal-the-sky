@@ -1,0 +1,166 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #14213d;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: #14213d;
+}
+
+.game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.top-right-controls {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 20;
+  display: flex;
+  gap: 8px;
+}
+
+.hud-pill-btn {
+  border: 2px solid #14213d;
+  background: #f2e8d0;
+  color: #14213d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.hud-pill-btn:hover {
+  background: #efe6cf;
+}
+
+.hud-pill-btn.active {
+  background: #d94f30;
+  color: #f2e8d0;
+}
+
+.debug-panel {
+  position: fixed;
+  top: 52px;
+  right: 12px;
+  z-index: 30;
+  width: 340px;
+  max-height: calc(100vh - 68px);
+  overflow-y: auto;
+  background: #f2e8d0;
+  color: #14213d;
+  border: 3px solid #14213d;
+  padding: 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  box-shadow: 6px 6px 0 rgba(20, 33, 61, 0.35);
+}
+
+.debug-panel h2 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 2px solid #14213d;
+  padding-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.debug-telemetry {
+  background: #efe6cf;
+  border: 1.5px solid #14213d;
+  padding: 8px;
+  margin-bottom: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  font-size: 11px;
+}
+
+.debug-row {
+  margin-bottom: 10px;
+}
+
+.debug-row label {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.debug-row input[type='range'] {
+  width: 100%;
+  accent-color: #d94f30;
+  cursor: pointer;
+}
+
+.debug-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.debug-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: #d94f30;
+}
+
+.debug-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 2px solid #14213d;
+}
+
+.debug-action-btn {
+  border: 2px solid #14213d;
+  background: #1b6fa8;
+  color: #f2e8d0;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 7px 8px;
+  cursor: pointer;
+}
+
+.debug-action-btn.secondary {
+  background: #efe6cf;
+  color: #14213d;
+}
+
+.debug-action-btn.danger {
+  background: #d94f30;
+  color: #f2e8d0;
+}

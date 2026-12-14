@@ -5,6 +5,7 @@
 > Built for **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026 — Category 3: Event Mini Game**.
 
 - **Play Live:** https://eiekfw.github.io/steal-the-sky/
+- **Video Demo:** https://youtu.be/iyKgXceQJFE
 - **License:** MIT (`LICENSE`)
 - **Zero External Assets · 100% Procedural Canvas 2D + Web Audio API · Full Offline PWA Support**
 
@@ -25,7 +26,7 @@ Expo booths have a classic problem: crowds walk past complex games because they 
   - Strike at **> 150 HP** → **SHORT BY X HP** — still deals 150 damage (handing the weakened whale directly into your opponent's kill range!) while the whale's **Verlet physics whisker** yanks you across the entire sky!
   - Exact simultaneous `event.timeStamp` strikes → **CLASH** (0 damage, both players keep their strike!).
 - **Storm Fog (≤ 300 HP):** Thunderclouds swallow the HP bar and exact digits. Players must read the Cloud Whale's crimson flush, thrashing animation, lightning flashes, and an accelerating synthesized **heartbeat**—then watch the **2.5-second 0.3× Slow-Motion Instant Replay** reveal the exact HP!
-- **3-Piece Woodblock Calligraphy "9" Scoreboard & Emblem Synthesis:** Each player builds a 3-piece vector calligraphy `9` (Upper Loop, Mid Spine, Tail Hook) with a 400 ms ink-bloom animation per round won. Completing the 3rd piece triggers a 120 ms hitstop, flies the `9` to center stage to merge with the Cloud Whale silhouette, and slams it down as an Edo woodblock **Hanko Seal Emblem** with kabuki *hyōshigi* clappers, origami confetti, and match statistics (`Closest Steal Miss`, `Successful Fakes`, `Total Rounds`).
+- **3-Piece Woodblock Calligraphy "9" Scoreboard & Forged Championship Emblem:** Each player builds a 3-piece vector calligraphy `9` (Upper Loop, Mid Spine, Tail Hook) with a 400 ms ink-bloom animation per round won. Completing the 3rd piece triggers a 120 ms hitstop, flies the `9` to center stage to converge into a procedural wide-horizontal Triple-9 Cloud, and slams down a **Crossed-Harpoon & Seigaiha Wave Esports Shield Emblem (`SKY CHAMPION`)** with kabuki *hyōshigi* clappers, origami confetti, and deterministic match statistics (`Closest Steal Miss`, `Successful Fakes`, `Total Rounds`).
 
 ---
 
@@ -78,7 +79,7 @@ src/
     whale.ts      # Layered Bezier Cloud Whale across 3 HP states (CALM / ALERT / FRENZIED)
     fisher.ts     # 5m-readable Kasa & Happi Sky-Fishers + harpoon tip glint
     nineGlyph.ts  # 3-piece vector Path2D calligraphy "9" scoreboard with 400ms ink bloom
-    emblem.ts     # Vector Ukiyo-e Hanko Emblem synthesis & stamp slam animation
+    emblem.ts     # Crossed-harpoon Seigaiha Cloud-9 Shield emblem synthesis & stamp slam animation
     verlet.ts     # 12-node Verlet physics rope solver for whale-whisker fisherman drag
     effects.ts    # 3-layer parallax scroll clouds, spectators, ink splatter, lightning
     scene.ts      # rAF controller, 2.5s slow-motion instant replay buffer, screen flow
@@ -101,7 +102,7 @@ tests/
 
 ```bash
 npm install
-npm test            # 32 unit, fairness, rapid-tap, Verlet & 25-match endurance tests
+npm test            # 33 unit, fairness, rapid-tap, MatchStats, Verlet & 25-match endurance tests
 npm run sim:balance # Re-run the full 10,000-match strategy balance simulation
 npm run build       # Strict TypeScript check (tsc -b) + Vite production bundle
 npm run dev         # Local dev server (http://localhost:5176/)

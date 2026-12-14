@@ -1,10 +1,10 @@
 param(
   [string]$GithubUser = "eiekfw",
   [string]$RepoName = "steal-the-sky",
-  [string]$CommitMessage = "Release STEAL THE SKY v1.0 (Sky Ukiyo-e, Storm Keeper AI, Verlet Drag, Replay & 9-Cloud Celebration)"
+  [string]$CommitMessage = "Release STEAL THE SKY v1.0 (Sky Ukiyo-e, Storm Keeper AI, 3-Piece 9 HUD & Forged Emblem)"
 )
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 Set-Location $PSScriptRoot
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
@@ -36,15 +36,19 @@ if ($status) {
 }
 
 $remoteUrl = "https://github.com/$GithubUser/$RepoName.git"
-$existingRemote = git remote get-url origin 2>$null
-if (-not $existingRemote) {
-  git remote add origin $remoteUrl
-} else {
+$remotes = @(git remote)
+if ($remotes -contains "origin") {
   git remote set-url origin $remoteUrl
+} else {
+  git remote add origin $remoteUrl
 }
 
 Write-Host "Make sure public repo exists at https://github.com/new ($RepoName), then pushing..."
 git push -u origin main
+if ($LASTEXITCODE -ne 0) {
+  Write-Error "git push failed (exit code $LASTEXITCODE). Make sure https://github.com/$GithubUser/$RepoName exists."
+  exit $LASTEXITCODE
+}
 
 Write-Host ""
 Write-Host "Next step for free GitHub Pages live URL:"

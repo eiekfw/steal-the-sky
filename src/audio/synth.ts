@@ -12,6 +12,7 @@
 export class SkyAudioSynth {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private recordDest: MediaStreamAudioDestinationNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private muted = false;
 
@@ -59,6 +60,10 @@ export class SkyAudioSynth {
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.value = this.muted ? 0 : 0.72;
         this.masterGain.connect(this.ctx.destination);
+        if (typeof this.ctx.createMediaStreamDestination === 'function') {
+          this.recordDest = this.ctx.createMediaStreamDestination();
+          this.masterGain.connect(this.recordDest);
+        }
         this.noiseBuffer = this.createNoiseBuffer(this.ctx);
       } catch {
         this.ctx = null;
@@ -72,6 +77,11 @@ export class SkyAudioSynth {
     }
   }
 
+  public getAudioStream(): MediaStream | null {
+    this.unlock();
+    return this.recordDest ? this.recordDest.stream : null;
+  }
+
   public destroy(): void {
     this.stopRaiseTone(0);
     this.stopRaiseTone(1);
@@ -79,6 +89,7 @@ export class SkyAudioSynth {
       void this.ctx.close().catch(() => {});
       this.ctx = null;
       this.masterGain = null;
+      this.recordDest = null;
     }
   }
 
@@ -510,6 +521,34 @@ export class SkyAudioSynth {
       g.connect(r.out);
       osc.start(now);
       osc.stop(now + 0.32);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 5b. BAITED!! COMEDIC WOODBLOCK MOKUGYO + KABUKI RIMSHOT STING
+  // -------------------------------------------------------------------------
+  public playBaitedSting(): void {
+    const r = this.ready();
+    if (!r) return;
+    const now = r.ctx.currentTime;
+
+    const notes: Array<[number, number, number]> = [
+      [0.0, 520, 0.34],
+      [0.08, 780, 0.36],
+      [0.16, 1040, 0.42],
+    ];
+    for (const [offset, freq, vol] of notes) {
+      const osc = r.ctx.createOscillator();
+      const gain = r.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.16, now + offset + 0.06);
+      gain.gain.setValueAtTime(vol, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.09);
+      osc.connect(gain);
+      gain.connect(r.out);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.1);
     }
   }
 

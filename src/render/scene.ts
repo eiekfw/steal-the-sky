@@ -184,10 +184,22 @@ export class StealTheSkyScene {
   private replayBuffer: ReplayFrameSnapshot[] = [];
   private whaleHitFlashUntilMs = 0;
   private bothFakeUntilMs = 0;
+  private baitedUntilMs = 0;
+  private baitedColor: string = UKIYO_PALETTE.p1Vermilion;
   private clashFxStartMs = -9999;
   private killSplatterStartMs = -9999;
   private killWinnerColor: string = UKIYO_PALETTE.p1Vermilion;
   private killSeed = 1;
+
+  // Session-only in-memory booth ticker (ZERO localStorage; resets on reload!)
+  private sessionWhalesStolen = 0;
+  private sessionClosestShortByHp: number | null = null;
+  private sessionBaitedCount = 0;
+  private sessionMatchesPlayed = 0;
+
+  // Optional live Canvas + Web Audio MediaRecorder for authentic sound demo capture
+  private avRecorder: MediaRecorder | null = null;
+  private avChunks: Blob[] = [];
 
   // Per-player 3-piece calligraphy "9" ink-bloom timestamps (display-only, reads core match.scores)
   private prevScores: [number, number] = [0, 0];
@@ -254,6 +266,72 @@ export class StealTheSkyScene {
     this.lastGameNowMs = now;
     this.fpsWindowStartMs = now;
     this.rafId = window.requestAnimationFrame(this.frame);
+
+    // Expose lightweight read/recording helper for live AV demo capture
+    (window as unknown as Record<string, unknown>).__stsCapture = {
+      getState: () => ({
+        screen: this.screen,
+        whaleHp: this.match?.currentRound.whaleHp ?? null,
+        scores: this.match?.scores ?? [0, 0],
+        roundNumber: this.match?.currentRound.roundNumber ?? 0,
+        fogActive: this.match ? getPublicRoundView(this.match.currentRound, this.config).fogActive : false,
+        p0HasStrike: this.match?.currentRound.players[0].hasStrike ?? false,
+        p1HasStrike: this.match?.currentRound.players[1].hasStrike ?? false,
+      }),
+      startAvRecord: () => this.startAvRecording(),
+      stopAvRecord: () => this.stopAvRecording(),
+      triggerFakeWin: () => this.audio.unlock(),
+    };
+  }
+
+  public startAvRecording(): boolean {
+    if (typeof MediaRecorder === 'undefined') return false;
+    this.audio.unlock();
+    const videoStream = this.canvas.captureStream(30);
+    const audioStream = this.audio.getAudioStream();
+    const tracks: MediaStreamTrack[] = [...videoStream.getVideoTracks()];
+    if (audioStream) {
+      tracks.push(...audioStream.getAudioTracks());
+    }
+    const combined = new MediaStream(tracks);
+    this.avChunks = [];
+    const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+      ? 'video/webm;codecs=vp9,opus'
+      : MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
+        ? 'video/webm;codecs=vp8,opus'
+        : 'video/webm';
+    this.avRecorder = new MediaRecorder(combined, {
+      mimeType,
+      videoBitsPerSecond: 6_000_000,
+      audioBitsPerSecond: 192_000,
+    });
+    this.avRecorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) this.avChunks.push(ev.data);
+    };
+    this.avRecorder.start(250);
+    return true;
+  }
+
+  public stopAvRecording(): Promise<string> {
+    return new Promise((resolve) => {
+      const rec = this.avRecorder;
+      if (!rec || rec.state === 'inactive') {
+        resolve('');
+        return;
+      }
+      rec.onstop = () => {
+        const blob = new Blob(this.avChunks, { type: rec.mimeType || 'video/webm' });
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+          resolve(dataUrl.split(',')[1] ?? '');
+        };
+        reader.readAsDataURL(blob);
+        this.avRecorder = null;
+        this.avChunks = [];
+      };
+      rec.stop();
+    });
   }
 
   public destroy(): void {
@@ -773,6 +851,7 @@ export class StealTheSkyScene {
     this.screen = 'MATCH_END';
     this.matchEndEnteredAtMs = gameNowMs;
     this.matchEndAcceptRematchAtMs = gameNowMs + 650;
+    this.sessionMatchesPlayed += 1;
   }
 
   private consumeLogEvent(
@@ -867,6 +946,12 @@ export class StealTheSkyScene {
       case 'STRIKE_MISS': {
         this.audio.playStrikeMiss(ev.player);
         this.shakeMagnitude = 14;
+        if (
+          this.sessionClosestShortByHp === null ||
+          ev.shortByHp < this.sessionClosestShortByHp
+        ) {
+          this.sessionClosestShortByHp = ev.shortByHp;
+        }
         // Spawn Verlet whisker-rope dragging this unlucky fisher across the entire sky!
         this.dragRopes[ev.player] = createWhiskerDragRope({
           player: ev.player,
@@ -886,8 +971,24 @@ export class StealTheSkyScene {
         );
         break;
       }
+      case 'BAITED': {
+        this.audio.playBaitedSting();
+        this.sessionBaitedCount += 1;
+        this.baitedUntilMs = gameNowMs + 1350;
+        this.baitedColor = pColor(ev.baiter);
+        this.pushCallout(
+          'BAITED!!',
+          LOGICAL_W / 2,
+          292,
+          pColor(ev.baiter),
+          1300,
+          true
+        );
+        break;
+      }
       case 'STRIKE_KILL': {
         this.audio.playKillSteal();
+        this.sessionWhalesStolen += 1;
         this.hitstopUntilMs = gameNowMs + 120;
         this.shakeMagnitude = 24;
         this.killSplatterStartMs = gameNowMs;
@@ -1137,6 +1238,36 @@ export class StealTheSkyScene {
     ctx.fillText('■ P1: HOLD [F] OR LEFT HALF', 68, 982);
     ctx.fillStyle = '#B37A08';
     ctx.fillText('■ P2: HOLD [J] OR RIGHT HALF', 68, 1018);
+
+    // Right Session-Only Booth Live Ticker Plaque (pure in-memory, zero localStorage!)
+    ctx.save();
+    ctx.fillStyle = UKIYO_PALETTE.ink;
+    ctx.fillRect(LOGICAL_W - 760, 944, 714, 96);
+    ctx.strokeStyle = UKIYO_PALETTE.p2Gamboge;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(LOGICAL_W - 760, 944, 714, 96);
+
+    ctx.fillStyle = UKIYO_PALETTE.p2Gamboge;
+    ctx.font = 'bold 17px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(
+      `★ BOOTH SESSION LIVE TICKER  ·  MATCHES: ${this.sessionMatchesPlayed}`,
+      LOGICAL_W - 738,
+      978
+    );
+
+    const heartbreakTxt =
+      this.sessionClosestShortByHp !== null
+        ? `SHORT BY ${this.sessionClosestShortByHp} HP`
+        : 'NONE YET';
+    ctx.fillStyle = UKIYO_PALETTE.washi;
+    ctx.font = 'bold 19px monospace';
+    ctx.fillText(
+      `WHALES STOLEN: ${this.sessionWhalesStolen}  |  BAITED: ${this.sessionBaitedCount}  |  CLOSEST: ${heartbreakTxt}`,
+      LOGICAL_W - 738,
+      1016
+    );
+    ctx.restore();
   }
 
   private drawReadyScreen(ctx: CanvasRenderingContext2D, nowMs: number): void {
@@ -1362,7 +1493,10 @@ export class StealTheSkyScene {
 
     // 6. Foreground Parallax Clouds & Reactive Spectator Paper-Dolls
     let spectatorMood: SpectatorMood = 'CALM';
-    if (round.status === 'ENDED' && round.outcome?.kind === 'KILL') {
+    if (
+      (round.status === 'ENDED' && round.outcome?.kind === 'KILL') ||
+      nowMs < this.baitedUntilMs
+    ) {
       spectatorMood = 'CHEER';
     } else if (nowMs < this.bothFakeUntilMs) {
       spectatorMood = 'GASP';
@@ -1375,6 +1509,30 @@ export class StealTheSkyScene {
       spectatorMood,
       hudView.fogActive || renderWhaleTier === 'FRENZIED'
     );
+
+    // 6.5 Bold Tilted Woodblock Hanko Stamp when a Fake successfully baits an opponent's early strike!
+    if (nowMs < this.baitedUntilMs) {
+      const rem = (this.baitedUntilMs - nowMs) / 1350;
+      const popScale = rem > 0.85 ? 1.35 - ((1 - rem) / 0.15) * 0.35 : 1.0;
+      ctx.save();
+      ctx.translate(LOGICAL_W / 2, 300);
+      ctx.rotate(-0.08);
+      ctx.scale(popScale, popScale);
+      ctx.globalAlpha = Math.min(1, rem * 2.5);
+      ctx.fillStyle = this.baitedColor;
+      ctx.fillRect(-205, -52, 410, 104);
+      ctx.strokeStyle = UKIYO_PALETTE.ink;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(-205, -52, 410, 104);
+      ctx.strokeStyle = UKIYO_PALETTE.washi;
+      ctx.lineWidth = 3.5;
+      ctx.strokeRect(-193, -40, 386, 80);
+      ctx.fillStyle = UKIYO_PALETTE.washi;
+      ctx.font = '900 58px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('BAITED!!', 0, 20);
+      ctx.restore();
+    }
 
     // 7. Clash Woodblock Sparks
     if (nowMs - this.clashFxStartMs < 520) {

@@ -842,5 +842,36 @@ describe('STEAL THE SKY core match & round rules', () => {
       expect(mA.stats.closestShortByHp).toBe(3);
       expect(mA.stats.successfulFakes).toEqual([1, 0]);
     });
+
+    it('emits a deterministic BAITED event when a player fake induces an opponent early miss within 700 ms', () => {
+      const curve = makeCurve([
+        { timeMs: 500, damage: 700 }, // Whale at 300 HP (early strike misses by 150 HP)
+        { timeMs: 9000, damage: 500 },
+      ]);
+      const round = createRound({
+        roundNumber: 1,
+        seed: 77,
+        startTimeMs: 0,
+        config: DEFAULT_CONFIG,
+        customCurve: curve,
+      });
+
+      const res = stepRound(
+        round,
+        [
+          // P1 starts raising at 900; P0 fakes at 1000..1150 -> P1 panic-releases early at 1350 (200ms after P0's fake!)
+          { player: 1, type: 'PRESS', timestampMs: 900 },
+          { player: 0, type: 'PRESS', timestampMs: 1000 },
+          { player: 0, type: 'RELEASE', timestampMs: 1150 },
+          { player: 1, type: 'RELEASE', timestampMs: 1350 },
+        ],
+        1600,
+        DEFAULT_CONFIG
+      );
+
+      expect(
+        res.log.some((e) => e.type === 'BAITED' && e.baiter === 0 && e.victim === 1)
+      ).toBe(true);
+    });
   });
 });

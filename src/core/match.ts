@@ -57,6 +57,7 @@ export type RoundLogEvent =
   | { readonly type: 'CLASH'; readonly timeMs: number; readonly whaleHp: number }
   | { readonly type: 'STRIKE_KILL'; readonly timeMs: number; readonly player: PlayerId; readonly hpBefore: number }
   | { readonly type: 'STRIKE_MISS'; readonly timeMs: number; readonly player: PlayerId; readonly hpBefore: number; readonly hpAfter: number; readonly shortByHp: number }
+  | { readonly type: 'BAITED'; readonly timeMs: number; readonly baiter: PlayerId; readonly victim: PlayerId }
   | { readonly type: 'ROUND_END'; readonly timeMs: number; readonly outcome: RoundOutcome };
 
 export interface RoundState {
@@ -678,8 +679,19 @@ export function stepRound(
               shortByHp,
             });
 
-            // Check if BOTH players have now missed & spent their strike
+            // Check if the rival baited this early strike with a recent FAKE (within 700 ms)!
             const other: PlayerId = ev.player === 0 ? 1 : 0;
+            const otherFakeAt = m.players[other].lastFakeAtMs;
+            if (otherFakeAt !== null && ev.timestampMs - otherFakeAt <= 700) {
+              m.log.push({
+                type: 'BAITED',
+                timeMs: ev.timestampMs,
+                baiter: other,
+                victim: ev.player,
+              });
+            }
+
+            // Check if BOTH players have now missed & spent their strike
             if (!m.players[other].hasStrike) {
               finishRound(m, {
                 kind: 'ESCAPED_BOTH_MISSED',

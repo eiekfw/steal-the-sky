@@ -5,7 +5,7 @@
 > Built for **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026 — Category 3: Event Mini Game**.
 
 - **Play Live:** https://eiekfw.github.io/steal-the-sky/
-- **Video Demo:** https://youtu.be/iyKgXceQJFE
+- **Video Demo:** https://youtu.be/OVxol6g8ZBk
 - **License:** MIT (`LICENSE`)
 - **Zero External Assets · 100% Procedural Canvas 2D + Web Audio API · Full Offline PWA Support**
 
